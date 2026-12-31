@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Journey to 100 Rejections</title>
+<meta name="claude:search" content="A tracker that gamifies applying for jobs, grants and other opportunities. Log applications, paste reply messages to sort them, and fill a 100-square stamp card with rejections. Also known as a rejection challenge tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0fb;--card:#fff;--ink:#1d1c3b;--mute:#5d5c7c;--line:#d5d7ec;--coral:#ff7a50;--win:#14805c;--gold:#f2b526;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#17162c;--card:#222140;--ink:#f1f0ff;--mute:#aeadd0;--line:#3a3963;--win:#4fd6a4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17162c;--card:#222140;--ink:#f1f0ff;--mute:#aeadd0;--line:#3a3963;--win:#4fd6a4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:24px 16px 60px}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1;font-weight:800;margin:0 0 20px}
+h2{margin:0 0 12px;font-size:1.25rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.hero{display:grid;grid-template-columns:1fr 240px;gap:20px;align-items:center;border:2px solid var(--coral)}
+.big{font-size:1.9rem;font-weight:800}
+progress{width:100%;height:18px;accent-color:var(--coral)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.grid i{aspect-ratio:1;border-radius:50%;border:1px dashed var(--mute);opacity:.55}
+.grid i.m{border:2px solid var(--gold);opacity:1}
+.grid i.on{background:var(--coral);border:0;opacity:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+.stats div{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--ink);border-radius:10px;padding:10px}
+.stats b{display:block;font-size:2rem}
+.stats .r{border-top-color:var(--coral)}.stats .s{border-top-color:var(--win)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.85rem;color:var(--mute)}
+.wide{grid-column:1/-1}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input,select,textarea{width:100%}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.main{background:var(--ink);color:var(--card)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.item{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+.tag{float:right;font-weight:800;margin-left:8px}
+.Rejected .tag{color:var(--coral)}.Successful .tag{color:var(--win)}
+.item button{font-size:.85rem;padding:5px 9px}
+a{color:inherit}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(520px,92vw)}
+dialog::backdrop{background:#0b0a1f99}
+.c{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall 2.4s ease-in forwards;z-index:9}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;width:max-content;max-width:92vw}
+#toast:empty{display:none}
+@media(max-width:600px){.hero,.fields{grid-template-columns:1fr}.stats b{font-size:1.5rem}.stats{font-size:.85rem}}
+@media(prefers-reduced-motion:reduce){.c{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>The Journey to 100 Rejections</h1>
+<section class="box hero">
+ <div><div class="big" id="count"></div><progress id="prog" max="100" aria-label="Rejection progress"></progress><p id="msg"></p></div>
+ <div class="grid" id="grid" aria-hidden="true"></div>
+</section>
+<div class="stats"><div>Total applied<b id="nT"></b></div><div class="r">Rejections<b id="nR"></b></div><div class="s">Successes / offers<b id="nS"></b></div></div>
+<p id="pend"></p>
+<section class="box">
+ <h2 id="formTitle">Add an application</h2>
+ <form id="form" class="fields">
+  <label>Company or opportunity<input name="org" required></label>
+  <label>Role or program<input name="role" required></label>
+  <label>Date applied<input type="date" name="date" required></label>
+  <label>Category<select name="cat"><option>Job<option>Grant<option>Fellowship<option>Hackathon<option>Other</select></label>
+  <label class="wide">Notes or link (optional)<textarea name="notes" rows="2"></textarea></label>
+  <div class="wide bar"><button class="main" id="save">Add application</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
+ </form>
+</section>
+<section class="box">
+ <h2>Your applications</h2>
+ <div class="bar"><span id="tabs" class="bar"></span><button id="fb">Log feedback</button></div>
+ <input id="q" type="search" placeholder="Search company, role, category or notes" aria-label="Search">
+ <div id="list"></div>
+</section>
+<div class="bar">Back up your journey: <button id="xj">Export JSON</button><button id="xc">Export CSV</button><button id="imp">Import</button><input type="file" id="file" accept=".json,.csv" hidden></div>
+<p><small>Your data stays in this browser. Export a backup now and then.</small></p>
+</main>
+<dialog id="dlg">
+ <h2>Log feedback</h2>
+ <label>Application<select id="who"></select></label>
+ <label>Paste the email or message<textarea id="text" rows="7"></textarea></label>
+ <p id="verdict" aria-live="polite"></p>
+ <div class="bar" id="choose"><button data-s="Pending">Pending</button><button data-s="Rejected">Rejected</button><button data-s="Successful">Successful</button></div>
+ <button id="close">Close</button>
+</dialog>
+<dialog id="out"><p>Copy this text and save it as a file.</p><textarea id="raw" rows="10" readonly></textarea><button onclick="this.parentNode.close()">Close</button></dialog>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),KEY='j100',F=$('form').elements;
+const ST=['Pending','Rejected','Successful'],COLS=['id','org','role','date','cat','notes','status','feedback'],MS=[10,25,50,100];
+let apps=[],best=0,tab='All',editing=null,armed=null,canSave=true,timer;
+const today=()=>new Date().toLocaleDateString('en-CA');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function toast(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4000)}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){apps=d.apps;best=d.best||0}}catch(e){canSave=false;toast('Saved data could not be read, so nothing will be overwritten.')}
+function store(){if(!canSave)return toast('Not saved. Export a backup before closing.');try{localStorage.setItem(KEY,JSON.stringify({apps,best}))}catch(e){toast('Not saved: browser storage is blocked or full. Export a backup.')}}
+const num=s=>apps.filter(a=>a.status===s).length;
+function confetti(){for(let i=0;i<90;i++){const p=document.createElement('b');p.className='c';p.style.cssText=`left:${Math.random()*100}vw;background:${['#ff7a50','#f2b526','#2fbf8c','#7b78ff'][i%4]};animation-delay:${Math.random()*.6}s`;document.body.append(p);setTimeout(()=>p.remove(),3200)}}
+function message(n){
+ if(n>=100)return'100 rejections. Legend status unlocked!';
+ const t=n>=50?'Halfway hero badge unlocked!':n>=25?'Resilience badge unlocked!':n>=10?'Double digits badge unlocked!':n?'XP earned. Closer to a yes!':'Your first “no” is waiting. Go apply!';
+ return t+' Next milestone in '+(MS.find(m=>m>n)-n)+'.'}
+function render(){
+ const r=num('Rejected');
+ $('count').textContent=`Rejections: ${r} / 100`;$('prog').value=r;$('msg').textContent=message(r);
+ $('grid').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<r?'on':MS.includes(i+1)?'m':''}"></i>`).join('');
+ $('nT').textContent=apps.length;$('nR').textContent=r;$('nS').textContent=num('Successful');$('pend').textContent=`Pending: ${num('Pending')}`;
+ $('tabs').innerHTML=['All',...ST].map(t=>`<button data-t="${t}" aria-pressed="${t===tab}">${t}</button>`).join('');
+ const q=$('q').value.toLowerCase();
+ const rows=apps.filter(a=>(tab==='All'||a.status===tab)&&[a.org,a.role,a.cat,a.notes].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ $('list').innerHTML=rows.map(a=>`<div class="item ${a.status}" data-id="${esc(a.id)}"><span class="tag">${a.status}</span><b>${esc(a.org)}</b>, ${esc(a.role)}<br><small>${esc(a.cat)}, applied ${esc(a.date)}</small><div>${esc(a.notes).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</div><div class="bar">${ST.filter(s=>s!==a.status).map(s=>`<button data-a="${s}">Mark ${s.toLowerCase()}</button>`).join('')}<button data-a="paste">Paste feedback</button><button data-a="edit">Edit</button><button data-a="del">${armed===a.id?'Confirm delete':'Delete'}</button></div></div>`).join('')||`<p>${apps.length?'No matches. Try another tab or search.':'Nothing here yet. Add your first application above.'}</p>`}
+function setStatus(a,s){
+ if(a.status===s)return;a.status=s;const r=num('Rejected');
+ if(s==='Successful'){confetti();toast('That’s a yes! Congratulations!')}
+ else if(s==='Rejected'){const hit=MS.filter(m=>m>best&&r>=m).pop();if(hit){confetti();toast(`Milestone: ${hit} rejections!`)}else toast('+1 XP. Keep going!');best=Math.max(best,r)}
+ store();render()}
+const RX={Rejected:['unfortunately','regret to inform','not selected','not been selected','not be selected','not accepted','not been accepted','move forward with other','moving forward with other','not be moving forward','not to move forward','not move forward','unable to offer','not a fit'],Successful:['congratulations','pleased to offer','accepted','selected','next steps','invite you to interview','move forward with your application']};
+function check(){
+ const t=$('text').value.toLowerCase().replace(/\s+/g,' '),hit=s=>RX[s].filter(p=>t.includes(p));
+ const no=hit('Rejected'),yes=hit('Successful'),s=no.length?'Rejected':yes.length?'Successful':'';
+ $('verdict').textContent=!t?'':s?`Looks ${s.toLowerCase()} (found “${(no.length?no:yes).join('”, “')}”). ${no.length&&yes.length?'Mixed signals, so read it carefully. ':''}Choose a status below to confirm.`:'No clear keywords. Choose the status yourself.';
+ [...$('choose').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))}
+function openFb(id){
+ const l=id?apps:apps.filter(a=>a.status==='Pending');if(!l.length)return toast('No pending applications. Add one first.');
+ $('who').innerHTML=l.map(a=>`<option value="${esc(a.id)}">${esc(a.org)}, ${esc(a.role)}</option>`).join('');
+ if(id)$('who').value=id;$('text').value=apps.find(a=>a.id===$('who').value).feedback||'';check();$('dlg').showModal()}
+function reset(){editing=null;$('form').reset();F.date.value=today();$('formTitle').textContent='Add an application';$('save').textContent='Add application';$('cancel').hidden=true}
+$('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ if(editing)Object.assign(apps.find(a=>a.id===editing)||{},d);else apps.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...d,status:'Pending',feedback:''});
+ toast(editing?'Changes saved':'Application added');store();reset();render()};
+$('cancel').onclick=reset;$('q').oninput=render;$('fb').onclick=()=>openFb();$('text').oninput=check;
+$('who').onchange=()=>{$('text').value=apps.find(a=>a.id===$('who').value).feedback||'';check()};
+$('close').onclick=()=>$('dlg').close();
+$('choose').onclick=e=>{const s=e.target.dataset.s;if(!s)return;const a=apps.find(a=>a.id===$('who').value);a.feedback=$('text').value;$('dlg').close();setStatus(a,s);store();render()};
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('list').onclick=e=>{const k=e.target.dataset.a;if(!k)return;const a=apps.find(x=>x.id===e.target.closest('.item').dataset.id);
+ if(k==='paste')openFb(a.id);
+ else if(k==='edit'){editing=a.id;['org','role','date','cat','notes'].forEach(n=>F[n].value=a[n]);$('formTitle').textContent='Edit application';$('save').textContent='Save changes';$('cancel').hidden=false;$('form').scrollIntoView();F.org.focus()}
+ else if(k==='del'){if(armed!==a.id){armed=a.id;return render()}apps=apps.filter(x=>x!==a);if(editing===a.id)reset();store();render()}
+ else setStatus(a,k)};
+let dl=null;window.claude?.use?.('downloads').then(d=>dl=d);
+async function save(ext,data){
+ const filename=`rejections-backup-${today()}.${ext}`;
+ if(dl){try{await dl.save({filename,data})}catch(e){$('raw').value=data;$('out').showModal()}}
+ else if(window.claude){$('raw').value=data;$('out').showModal()}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}
+$('xj').onclick=()=>save('json',JSON.stringify(apps,null,1));
+$('xc').onclick=()=>save('csv',[COLS,...apps.map(a=>COLS.map(c=>String(a[c]??'').replace(/^(?=[=+\-@])/,"'")))].map(r=>r.map(v=>`"${v.replace(/"/g,'""')}"`).join(',')).join('\n'));
+function parseCSV(t){const rows=[];let row=[],v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c!=='"')v+=c;else if(t[i+1]==='"'){v+='"';i++}else q=false}
+ else if(c==='"')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v=''}else v+=c}
+ if(v||row.length){row.push(v);rows.push(row)}
+ const h=rows.shift();return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').replace(/^'(?=[=+\-@])/,'')])))}
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{
+ const t=(await f.text()).replace(/^\uFEFF/,''),d=/\.csv$/i.test(f.name)?parseCSV(t):JSON.parse(t);
+ const good=d.filter(a=>a.id&&a.org).map(a=>({...Object.fromEntries(COLS.map(c=>[c,String(a[c]??'')])),status:ST.includes(a.status)?a.status:'Pending'}));
+ if(!good.length)throw 0;const m=new Map(apps.map(a=>[a.id,a]));good.forEach(a=>m.set(a.id,a));apps=[...m.values()];best=Math.max(best,num('Rejected'));canSave=true;store();render();toast(`Imported ${good.length} applications`)
+ }catch(x){toast('Import failed. Choose a JSON or CSV file exported from this app.')}e.target.value=''};
+reset();render();
+</script>
+</body>
+</html>
